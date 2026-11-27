@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://nzkxtdbgllkjtcnlhjid.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:">
+<title>Caderno de Catequese</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#23408f">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<style>
+/* Layout: uma coluna de app de telemóvel, cabeçalho com tempo litúrgico, navegação em baixo */
+:root{--bg:#f3f5f8;--card:#fff;--fg:#172033;--mute:#5b6579;--line:#d9dee8;--accent:#23408f;--on:#fff;--soft:#e8edf9;--ok:#1d7a4c;--bad:#b3362d;--warn:#8a6100;--lit:#2f7d4f;
+--fd:"Alegreya",Georgia,serif;--fb:"Source Sans 3",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f131c;--card:#181e2a;--fg:#e9ecf4;--mute:#a1aabd;--line:#2c3446;--accent:#9db4ff;--on:#101523;--soft:#222c47;--ok:#62cf99;--bad:#ff8d82;--warn:#e6bd5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f131c;--card:#181e2a;--fg:#e9ecf4;--mute:#a1aabd;--line:#2c3446;--accent:#9db4ff;--on:#101523;--soft:#222c47;--ok:#62cf99;--bad:#ff8d82;--warn:#e6bd5c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--fb)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 96px}
+h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance}h1{font-size:1.6rem}h2{font-size:1.25rem;margin-top:20px;margin-bottom:8px}h3{font-size:1.05rem}
+header{display:grid;gap:8px;margin-bottom:12px}
+.lit{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:.9rem}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--lit);border:1px solid var(--fg);flex:none}
+.note{font-size:.85rem;color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;display:grid;gap:8px;min-width:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.mute{color:var(--mute);font-size:.9rem}
+button,.btn{font:600 .95rem var(--fb);min-height:42px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.pri{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.sel{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.item{width:100%;text-align:left;justify-content:space-between;gap:10px;margin-bottom:6px;font-weight:400}
+.tag{font-size:.8rem;border-radius:99px;padding:2px 9px;background:var(--soft);white-space:nowrap}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+label{display:grid;gap:3px;font-size:.88rem;color:var(--mute);min-width:0}
+input,select,textarea{font:1rem var(--fb);width:100%;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+input[type=checkbox]{width:auto}
+textarea{min-height:80px;resize:vertical}
+.verso{text-align:center;justify-items:center;padding:18px 14px}blockquote{margin:0;font:600 1.4rem/1.35 var(--fd);text-wrap:balance}
+.tab{overflow-x:auto}table{border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 7px;text-align:center;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{border:0;justify-content:center;padding:8px 2px;font-size:.85rem;background:none;color:var(--mute)}
+nav button.sel{background:var(--soft);color:var(--accent)}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:600px;margin:auto;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:8px}
+</style></head><body>
+<div class="wrap"><header id="head"></header><main id="main"></main></div>
+<nav id="nav" aria-label="Secções"></nav>
+<div id="msg" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.randomUUID();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=s=>new Date(s+'T00:00:00');
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt=s=>s?day(s).toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'}):'—';
+const today=day(iso(new Date()));
+const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const KEY='catequese-srv-v1';
+const SUPA_URL='https://nzkxtdbgllkjtcnlhjid.supabase.co',SUPA_KEY='sb_publishable_HeSZtaNti-t1Rku8ocR0xw_5RJBZ2Np';
+
+const vazio=()=>({listas:[],activ:[],fech:{},turmas:[],alunos:[],pres:{},temas:[],contas:[],turma:null});
+const alunoNovo=()=>({estado:'Activo',bapt:{data:'',local:'',padrinhos:'',registo:''},euc:{data:'',local:''},crisma:{data:'',local:''},transf:{origem:'',docs:''},rezar:'',hist:[]});
+let S;
+let mover,mudarAcesso,sair,iniciar;
+/* o estado só existe em memória; a cópia local é cifrada */
+let V={tab:'inicio',sub:'Lista',activ:null,aluno:null,tema:null,data:null,filtro:'Activo',edit:null};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível guardar neste aparelho. Exporte uma cópia em Mais.')}}
+let tm;function toast(t){const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,3500)}
+
+/* PDF e documentos: ficam em IndexedDB; memória se o browser recusar */
+const mem={};
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function putFile(id,f){mem[id]=f;try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(f,id);t.oncomplete=ok;t.onerror=no})}catch(e){toast('O ficheiro só fica disponível até fechar a página.')}}
+async function getFile(id){if(mem[id])return mem[id];try{const d=await idb();return await new Promise(ok=>{const r=d.transaction('f').objectStore('f').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}}
+async function baixar(filename,data){
+  const ext=filename.split('.').pop().toLowerCase(),type={pdf:'application/pdf',txt:'text/plain',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[ext]||'application/octet-stream';
+  const file=new File([data],filename,{type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
+}
+
+/* Calendário litúrgico (rito romano; Epifania e Baptismo do Senhor aproximados) */
+function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return new Date(y,Math.floor(n/31)-1,n%31+1)}
+function liturgia(d){
+  const y=d.getFullYear(),P=pascoa(y),nat=new Date(y,11,25),adv=add(nat,-(nat.getDay()||7)-21);
+  const jan6=new Date(y,0,6),bapt=add(jan6,7-jan6.getDay());
+  if(d>=nat||d<=bapt)return['Tempo do Natal','#f4f1e4'];
+  if(d>=adv)return['Advento','#6b3fa0'];
+  if(d>=add(P,-46)&&d<add(P,-2))return['Quaresma','#6b3fa0'];
+  if(d>=add(P,-2)&&d<P)return['Tríduo Pascal','#b3362d'];
+  if(d>=P&&d<add(P,49))return['Tempo Pascal','#f4f1e4'];
+  if(+d===+add(P,49))return['Pentecostes','#b3362d'];
+  return['Tempo Comum','#2f7d4f'];
+}
+const turma=()=>visiveis().find(t=>t.id===S.turma)||visiveis()[0];
+const daTurma=()=>S.alunos.filter(a=>a.turma===turma().id);
+const idade=a=>{if(!a.nasc)return'—';const n=day(a.nasc);let i=today.getFullYear()-n.getFullYear();if(today<new Date(today.getFullYear(),n.getMonth(),n.getDate()))i--;return i};
+const proxima=t=>iso(add(today,(t.dia-today.getDay()+7)%7));
+const faltas=a=>{const k=Object.keys(S.fech).filter(k=>k.startsWith(a.turma+'|')&&S.pres[k][a.id]).sort().reverse();let n=0;for(const x of k){if(S.pres[x][a.id]!=='F')break;n++}return n};
+function gcal(t){
+  const d=proxima(t).replace(/-/g,''),h=t.hora.replace(':','')+'00',m=Math.min(+t.hora.slice(0,2)+1,23);
+  const end=String(m).padStart(2,'0')+t.hora.slice(3)+'00';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Catequese: '+t.nome)+'&dates='+d+'T'+h+'/'+d+'T'+end+'&recur='+encodeURIComponent('RRULE:FREQ=WEEKLY;COUNT=40')+'&ctz=Africa/Maputo';
+}
+const campo=(label,path,val,type='text')=>`<label>${label}<input id="f-${path}" data-f="${path}" type="${type}" value="${esc(val)}"></label>`;
+const area=(label,path,val)=>`<label>${label}<textarea id="f-${path}" data-f="${path}">${esc(val)}</textarea></label>`;
+const item=(act,id,a,b,tag='')=>`<button class="item" data-a="${act}" data-id="${esc(id)}"><span><b>${esc(a)}</b><br><span class="mute">${esc(b)}</span></span>${tag}</button>`;
+
+const EST={P:'Presente',F:'Falta',J:'Justif.'};
+/* assinatura: a coordenação escreve o nome de quem fez a chamada */
+const autorChamada=x=>!x||!x.por?'sem assinatura registada':x.perfil==='Coordenação'?`${x.assina} (Coordenação, conta ${x.por}), na ausência do catequista`:`${x.por} (Catequista)`;
+const campoAssina=()=>coord()?`<label>Nome de quem faz a chamada, na ausência do catequista<input id="assina" value="${esc(V.assina??conta().nome??'')}"></label>`:'';
+function assinatura(){const a=coord()?(V.assina??conta().nome??'').trim():'';if(coord()&&a.length<3){toast('Escreva o nome de quem fez a chamada.');return null}return{por:conta().user,perfil:conta().perfil,assina:a}}
+const quando=s=>new Date(s).toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'});
+/* quem aparece numa chamada: os registados; em rascunho ou correcção, também os activos */
+function chamada(k,c){const [tid]=k.split('|'),r=S.pres[k]||{};return S.alunos.filter(a=>r[a.id]||(c&&c.r[a.id])||(!S.fech[k]&&a.turma===tid&&a.estado==='Activo'))}
+function pauta(t){
+  const datas=Object.keys(S.fech).filter(k=>k.startsWith(t.id+'|')).map(k=>k.split('|')[1]).sort();
+  const linhas=S.alunos.filter(a=>(a.turma===t.id&&a.estado==='Activo')||datas.some(d=>S.pres[t.id+'|'+d][a.id])).sort((a,b)=>a.nome.localeCompare(b.nome)).map(a=>{
+    const m=datas.map(d=>S.pres[t.id+'|'+d][a.id]||'-'),p=m.filter(x=>x==='P').length,tot=m.filter(x=>x!=='-').length;
+    return{nome:a.nome||'Sem nome',m,p,f:m.filter(x=>x==='F').length,j:m.filter(x=>x==='J').length,pc:tot?Math.round(p/tot*100):null}});
+  return{datas,linhas};
+}
+const curta=d=>d.slice(8)+'/'+d.slice(5,7);
+function pautaHtml(t){
+  const {datas,linhas}=pauta(t);
+  if(!datas.length)return '<h2>Pauta geral</h2><p class="mute">Ainda não há presenças submetidas nesta turma.</p>';
+  return `<h2>Pauta geral</h2><div class="card"><div class="tab"><table><tr><th>Nome</th>${datas.map(d=>`<th>${curta(d)}</th>`).join('')}<th>P</th><th>F</th><th>J</th><th>%</th></tr>
+  ${linhas.map(x=>`<tr><td>${esc(x.nome)}</td>${x.m.map(v=>`<td class="${v==='F'?'bad':''}">${esc(v)}</td>`).join('')}<td>${x.p}</td><td>${x.f}</td><td>${x.j}</td><td class="${x.pc!==null&&x.pc<75?'bad':'ok'}">${x.pc===null?'-':x.pc+'%'}</td></tr>`).join('')}</table></div>
+  <div class="mute">P presente · F falta · J justificada · % de presenças sobre as sessões registadas</div><div class="row"><button data-a="pdfPauta">Guardar pauta em PDF</button></div></div>`;
+}
+
+/* PDF simples (A4, Courier, acentos em WinAnsi), sem bibliotecas */
+function fazPdf(linhas){
+  const larg=[];linhas.forEach(s=>{s=String(s).replace(/[\r\n]+/g,' ').replace(/[–—]/g,'-');do{let c=s.length>90?s.lastIndexOf(' ',90):s.length;if(c<30)c=Math.min(90,s.length);larg.push(s.slice(0,c));s=s.slice(c).trim()}while(s)});
+  const pags=[];for(let i=0;i<larg.length;i+=60)pags.push(larg.slice(i,i+60));
+  const limpa=s=>s.replace(/[^\x20-\x7e\xa0-\xff]/g,'?').replace(/[\\()]/g,'\\$&');
+  const obj=['<</Type/Catalog/Pages 2 0 R>>','', '<</Type/Font/Subtype/Type1/BaseFont/Courier/Encoding/WinAnsiEncoding>>'],kids=[];
+  pags.forEach(p=>{const c='BT /F1 9 Tf 12 TL 50 800 Td '+p.map(s=>'('+limpa(s)+") Tj T*").join(' ')+' ET';
+    obj.push(`<</Length ${c.length}>>\nstream\n${c}\nendstream`);obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${obj.length} 0 R>>`);kids.push(obj.length+' 0 R')});
+  obj[1]=`<</Type/Pages/Kids[${kids.join(' ')}]/Count ${kids.length}>>`;
+  let out='%PDF-1.4\n';const pos=obj.map((o,i)=>{const p=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return p});
+  const x=out.length;out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+pos.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Uint8Array.from(out,ch=>ch.charCodeAt(0));
+}
+const cab=(titulo,t)=>[titulo,'','Turma: '+t.nome,'Catequista: '+t.catequista];
+function pdfSessao(k){
+  const [tid,d]=k.split('|'),t=S.turmas.find(x=>x.id===tid),r=S.pres[k],fe=S.fech[k],l=chamada(k),n=v=>l.filter(a=>r[a.id]===v).length,tema=S.temas.find(x=>x.turma===tid&&x.data===d);
+  baixar('presencas-'+d+'.pdf',fazPdf([...cab('RESUMO DE PRESENÇAS',t),'Data: '+fmt(d),'Tema: '+(tema?tema.titulo:'-'),'Submetida em: '+quando(fe.em),'Chamada feita por: '+autorChamada(fe),'',
+    `Presentes: ${n('P')}   Faltas: ${n('F')}   Justificadas: ${n('J')}`,'',...l.map((a,i)=>(String(i+1).padStart(2)+'. '+(a.nome||'Sem nome')).padEnd(60,'.')+' '+({P:'Presente',F:'Falta',J:'Justificada'})[r[a.id]]),
+    ...(fe.log.length?['','CORRECÇÕES',...fe.log.flatMap(g=>[quando(g.em)+' - '+(g.por?autorChamada(g):g.perfil),'Justificação: '+g.nota,...g.mud.map(m=>'  '+m),''])]:[]),'','',(fe.perfil==='Coordenação'?'Assinatura de '+fe.assina+': ______________________':'Assinatura do catequista: ______________________')]));
+}
+function pdfPauta(){
+  const t=turma(),{datas,linhas}=pauta(t),out=[...cab('PAUTA GERAL DE PRESENÇAS',t),'Emitida em: '+fmt(iso(new Date()))];
+  for(let i=0;i<datas.length;i+=9){out.push('','Nome'.padEnd(28)+datas.slice(i,i+9).map(d=>curta(d).padEnd(6)).join(''));
+    linhas.forEach(x=>out.push(x.nome.slice(0,27).padEnd(28)+x.m.slice(i,i+9).map(v=>v.padEnd(6)).join('')))}
+  out.push('','CHAMADAS ASSINADAS',...datas.map(d=>fmt(d)+' - '+autorChamada(S.fech[t.id+'|'+d])));
+  out.push('','TOTAIS','Nome'.padEnd(40)+'P    F    J    %');
+  linhas.forEach(x=>out.push(x.nome.slice(0,39).padEnd(40)+String(x.p).padEnd(5)+String(x.f).padEnd(5)+String(x.j).padEnd(5)+(x.pc===null?'-':x.pc+'%')));
+  baixar('pauta-presencas.pdf',fazPdf(out));
+}
+
+const OFICIOS=['Acólito','Leitor','Coro','Dança litúrgica','Acolhimento','Limpeza e ornamentação','Visita aos doentes','Caridade'];
+const avalVazia=()=>({part:'',p1:'',p2:'',qual:'',final:''});
+/* escala 0 a 20; média simples de participação e duas provas */
+function avaliar(v){
+  v=v||avalVazia();const n=[v.part,v.p1,v.p2];
+  const mau=n.some(x=>x!==''&&!(+x>=0&&+x<=20)),ok=!mau&&n.every(x=>x!=='');
+  const m=ok?n.reduce((s,x)=>s+ +x,0)/3:null;
+  const q=v.qual||(m===null?'':m<10?'Mais dedicação':m<14?'Bom':'Muito bom');
+  return{m,q,mau};
+}
+const resumoAval=v=>{const r=avaliar(v);return r.mau?'As notas vão de 0 a 20.':r.m===null?'Preencha as três notas para ver a média.'+(r.q?' Avaliação: '+r.q:''):'Média: '+r.m.toFixed(1)+' · Avaliação: '+r.q};
+const nomeS=a=>a.nome||'Sem nome';
+/* classificação final e percurso: só com a 2.ª prova lançada e a partir de 25 de Outubro (última semana) */
+const prazo=()=>{const d=new Date();return d.getMonth()>9||(d.getMonth()===9&&d.getDate()>=25)};
+/* a autorização da coordenação dispensa o prazo e a 2.ª prova */
+const autor=tid=>!!(S.turmas.find(t=>t.id===tid)||{}).autorizado;
+const epoca=tid=>prazo()||autor(tid);
+const temP2=a=>{const v=a.aval&&a.aval.p2;return v!==''&&v!=null&&+v>=0&&+v<=20};
+const liberado=a=>autor(a.turma)||(prazo()&&temP2(a));
+const motivo=a=>liberado(a)?'':'Disponível '+[temP2(a)?'':'depois do lançamento da 2.ª prova',epoca(a.turma)?'':'a partir de 25 de Outubro (ou com autorização da coordenação)'].filter(Boolean).join(' e ')+'.';
+const decidido=a=>liberado(a)&&!!(a.aval&&a.aval.final);
+const activos=()=>daTurma().filter(a=>a.estado==='Activo'&&!a.pendente).sort((a,b)=>a.nome.localeCompare(b.nome));
+function social(){
+  const l=activos(),com=l.filter(a=>a.social),sem=l.filter(a=>!a.social);
+  const grupos=[...new Set(com.map(a=>a.social))].sort();
+  return `<h2>Catequese Social</h2><p class="mute">Ofício de cada catequisando na comunidade. Escolha-o na ficha.</p>
+  ${grupos.map(g=>`<div class="card"><h3>${esc(g)}</h3>${com.filter(a=>a.social===g).map(a=>item('aluno',a.id,nomeS(a),'Núcleo '+(a.nucleo||'—'))).join('')}</div>`).join('')}
+  ${sem.length?`<h3>Sem ofício</h3>${sem.map(a=>item('aluno',a.id,nomeS(a),'Atribuir ofício')).join('')}`:''}
+  <button class="pri" data-a="pdfSocial">Guardar lista em PDF</button>`;
+}
+function avaliacoes(){
+  return `<h2>Avaliação</h2><p class="mute">Toque num nome para lançar as notas.</p>${activos().map(a=>{const v=a.aval||avalVazia(),r=avaliar(v);
+    return item('aluno',a.id,nomeS(a),`Part. ${v.part||'-'} · 1.ª ${v.p1||'-'} · 2.ª ${v.p2||'-'} · ${r.q||'Por avaliar'}`,`<span class="tag">${esc((liberado(a)&&v.final)||'Por decidir')}</span>`)}).join('')}
+  <button data-a="pdfAval">Guardar pauta de avaliação em PDF</button>${blocoSubmeter()}`;
+}
+/* submissão dos resultados: quem progride passa para a turma seguinte */
+const destino=t=>t.seguinte==='fim'?{id:'fim',nome:'Fim do ciclo'}:t.seguinte&&t.seguinte!==t.id?{id:t.seguinte,nome:(S.turmas.find(x=>x.id===t.seguinte)||{}).nome||t.seguinteNome||'turma seguinte'}:null;
+function blocoSubmeter(){
+  const t=turma(),d=destino(t),l=activos(),falta=l.filter(a=>!decidido(a)),sobem=l.filter(a=>decidido(a)&&a.aval.final==='Progride');
+  let corpo;
+  if(!l.length)corpo='<div class="mute">Sem catequisandos activos para submeter.</div>';
+  else if(!epoca(t.id))corpo='<div class="warn">A submissão abre a 25 de Outubro, ou antes com autorização da coordenação.</div>';
+  else if(!autor(t.id)&&l.some(a=>!temP2(a)))corpo=`<div class="mute">Falta lançar a 2.ª prova de: ${esc(l.filter(a=>!temP2(a)).map(nomeS).join(', '))}.</div>`;
+  else if(!d)corpo='<div class="warn">A coordenação ainda não definiu a turma seguinte (Mais, Turma).</div>';
+  else if(falta.length)corpo=`<div class="mute">Falta decidir Progride ou Não progride para: ${esc(falta.map(nomeS).join(', '))}.</div>`;
+  else if(V.confirmar)corpo=`<div><b>${sobem.length}</b> ${d.id==='fim'?'concluem o ciclo':'passam para '+esc(d.nome)}: ${esc(sobem.map(nomeS).join(', ')||'ninguém')}.<br><b>${l.length-sobem.length}</b> ficam em ${esc(t.nome)}.</div><div class="row"><button class="pri" data-a="confirmarRes">Confirmar e enviar</button><button data-a="cancelarRes">Cancelar</button></div>`;
+  else corpo='<div class="row"><button class="pri" data-a="submeterRes">Submeter resultados</button></div>';
+  return `<h2>Submeter resultados</h2><div class="card"><div class="mute">Fase seguinte: ${esc(d?d.nome:'por definir')}</div>${corpo}</div>${listasHtml(S.listas.filter(x=>x.de===t.id),'Listas submetidas')}`;
+}
+function listasHtml(l,titulo){
+  if(!l.length)return '';
+  return `<h2>${titulo}</h2>${[...l].reverse().map(x=>`<div class="card"><div class="row between"><b>${esc(x.deNome)} para ${esc(x.paraNome)}</b><span class="tag">${x.visto?'Recebida':'Por confirmar'}</span></div>
+    <div class="mute">${quando(x.em)} · ${esc(x.catequista)}</div><div>Progridem: ${esc(x.linhas.filter(a=>a.final==='Progride').map(a=>a.nome).join(', ')||'ninguém')}</div>
+    <div class="row"><button data-a="pdfLista" data-id="${x.id}">Guardar PDF</button>${S.perfil==='Coordenação'&&!x.visto?`<button class="pri" data-a="receber" data-id="${x.id}">Confirmar recepção</button>`:''}</div></div>`).join('')}`;
+}
+function submeterResultados(){
+  const t=turma(),d=destino(t),l=activos();
+  if(!d||!l.length||!l.every(decidido))return;
+  const autorizada=t.autorizado;if(coord())t.autorizado=null;
+  const linhas=l.map(a=>{const v=a.aval,r=avaliar(v);return{nome:nomeS(a),nucleo:a.nucleo||'-',contacto:a.contacto||'-',media:r.m===null?'-':r.m.toFixed(1),q:r.q||'-',final:v.final}});
+  l.forEach(a=>{const v=a.aval,r=avaliar(v),sobe=v.final==='Progride';
+    a.hist.push({data:iso(new Date()),t:`${t.nome}: participação ${v.part||'-'}, provas ${v.p1||'-'} e ${v.p2||'-'}, ${r.q||'-'}, ${v.final}${sobe?' ('+d.nome+')':''}`});
+    a.aval=avalVazia();
+    if(sobe){if(d.id==='fim')a.estado='Progrediu';else if(coord()&&S.turmas.some(x=>x.id===d.id))mover(a,d.id);else a.pendente=d.id}});
+  const x={id:uid(),em:new Date().toISOString(),de:t.id,deNome:t.nome,paraNome:d.nome,catequista:t.catequista,linhas,visto:false,autorizada:autorizada||null};
+  S.listas.push(x);V.confirmar=false;save();render();toast('Resultados submetidos. Lista disponível para a coordenação.');pdfLista(x.id);
+}
+function pdfLista(id){
+  const x=S.listas.find(x=>x.id===id),bloco=(titulo,f)=>{const l=x.linhas.filter(a=>a.final===f);return['',titulo+' ('+l.length+')',...l.map((a,i)=>(i+1)+'. '+a.nome+' - Núcleo: '+a.nucleo+' - Contacto: '+a.contacto+' - '+a.media+' '+a.q)]};
+  baixar('lista-fase-seguinte.pdf',fazPdf(['RESULTADOS E LISTA DA FASE SEGUINTE','','De: '+x.deNome,'Para: '+x.paraNome,'Catequista: '+x.catequista,'Submetida em: '+quando(x.em),...(x.autorizada?['Autorizada pela coordenação (sem exigir prazo nem 2.ª prova) em '+quando(x.autorizada)]:[]),
+    ...bloco('PROGRIDEM','Progride'),...bloco('NÃO PROGRIDEM','Não progride'),'','','Assinatura da coordenação: ______________________']));
+}
+function actividades(){
+  if(V.activ){const x=S.activ.find(x=>x.id===V.activ);
+    return `<button data-a="voltar">Voltar</button><h2>Turma de actividade</h2><div class="card" data-o="activ">${campo('Nome (passeio, retiro, visita...)','nome',x.nome)}${campo('Data','data',x.data,'date')}${campo('Local','local',x.local)}${campo('Catequista responsável','resp',x.resp)}${area('Plano e material a levar','notas',x.notas)}</div>
+    <h3>Participantes (${x.part.length})</h3><div class="card">${S.alunos.filter(a=>x.part.includes(a.id)||(a.turma===x.turma&&a.estado==='Activo')).map(a=>`<label class="row"><input class="part" type="checkbox" value="${a.id}" ${x.part.includes(a.id)?'checked':''}> ${esc(nomeS(a))}</label>`).join('')}</div>
+    <button class="pri" data-a="pdfActiv">Guardar lista em PDF</button>`}
+  const l=S.activ.filter(x=>x.turma===turma().id);
+  return `<div class="row between"><h2>Actividades</h2><button class="pri" data-a="novaActiv">Criar actividade</button></div>
+  ${l.map(x=>item('activ',x.id,x.nome||'Sem nome',fmt(x.data)+' · '+x.part.length+' participantes')).join('')||'<p class="mute">Crie uma turma para um passeio, retiro ou outra actividade. A turma de catequese não muda.</p>'}`;
+}
+function pdfSocial(){
+  baixar('catequese-social.pdf',fazPdf([...cab('LISTA DA CATEQUESE SOCIAL',turma()),'','Nome'.padEnd(36)+'Ofício'.padEnd(30)+'Núcleo',
+    ...activos().sort((a,b)=>(a.social||'~').localeCompare(b.social||'~')).map(a=>nomeS(a).slice(0,35).padEnd(36)+(a.social||'Sem ofício').slice(0,29).padEnd(30)+(a.nucleo||'-'))]));
+}
+function pdfAval(){
+  baixar('avaliacao.pdf',fazPdf([...cab('PAUTA DE AVALIAÇÃO (0 a 20)',turma()),'','Nome'.padEnd(28)+'Part  1.ª   2.ª   Média Avaliação      Final',
+    ...activos().map(a=>{const v=a.aval||avalVazia(),r=avaliar(v);return nomeS(a).slice(0,27).padEnd(28)+[v.part,v.p1,v.p2].map(x=>String(x||'-').padEnd(6)).join('')+(r.m===null?'-':r.m.toFixed(1)).padEnd(6)+(r.q||'-').padEnd(15)+((liberado(a)&&v.final)||'-')}),
+    '','','Assinatura do catequista: ______________________','','Assinatura da coordenação: ______________________']));
+}
+function pdfActiv(){
+  const x=S.activ.find(x=>x.id===V.activ);
+  baixar('actividade.pdf',fazPdf(['ACTIVIDADE: '+(x.nome||'-'),'','Data: '+fmt(x.data),'Local: '+(x.local||'-'),'Responsável: '+(x.resp||'-'),'Plano e material: '+(x.notas||'-'),'','PARTICIPANTES',
+    ...x.part.map(id=>S.alunos.find(a=>a.id===id)).filter(Boolean).map((a,i)=>(i+1)+'. '+nomeS(a)+' - contacto: '+(a.contacto||'-'))]));
+}
+
+/* versículo do evangelho de cada dia (27/11 a 31/12/2026), em tradução livre */
+const VERS={};`11-27|Lc 21,33|Passará o céu e a terra, mas as minhas palavras não passarão.
+11-28|Lc 21,36|Vigiai e orai em todo o tempo.
+11-29|Mc 13,33|Estai atentos e vigiai, porque não sabeis quando chegará o momento.
+11-30|Mt 4,19|Segui-me, e farei de vós pescadores de homens.
+12-01|Lc 10,21|Eu Te bendigo, ó Pai, porque revelaste estas coisas aos pequeninos.
+12-02|Mt 15,32|Tenho compaixão desta multidão.
+12-03|Mt 7,24|Quem ouve as minhas palavras e as põe em prática é como o homem prudente que construiu a casa sobre a rocha.
+12-04|Mt 9,29|Seja feito segundo a vossa fé.
+12-05|Mt 10,8|Recebestes de graça, dai de graça.
+12-06|Mc 1,3|Preparai o caminho do Senhor, endireitai as suas veredas.
+12-07|Lc 5,20|Homem, os teus pecados estão perdoados.
+12-08|Lc 1,38|Eis a serva do Senhor; faça-se em mim segundo a tua palavra.
+12-09|Mt 11,28|Vinde a Mim, todos os que andais cansados e oprimidos, e Eu vos aliviarei.
+12-10|Mt 11,15|Quem tem ouvidos, oiça.
+12-11|Mt 11,19|A sabedoria foi justificada pelas suas obras.
+12-12|Mt 17,12|Elias já veio, e não o reconheceram.
+12-13|Jo 1,23|Eu sou a voz de quem clama no deserto: endireitai o caminho do Senhor.
+12-14|Mt 21,23|Com que autoridade fazes estas coisas?
+12-15|Mt 21,28|Filho, vai hoje trabalhar na vinha.
+12-16|Lc 7,22|Os cegos vêem, os coxos andam e aos pobres é anunciada a boa nova.
+12-17|Mt 1,16|Jacob gerou José, esposo de Maria, da qual nasceu Jesus, chamado Cristo.
+12-18|Mt 1,23|A Virgem conceberá e dará à luz um Filho, que se chamará Emanuel.
+12-19|Lc 1,13|Não temas, Zacarias, porque a tua súplica foi atendida.
+12-20|Lc 1,37|A Deus nada é impossível.
+12-21|Lc 1,45|Feliz aquela que acreditou.
+12-22|Lc 1,46-47|A minha alma glorifica o Senhor e o meu espírito alegra-se em Deus, meu Salvador.
+12-23|Lc 1,63|O seu nome é João.
+12-24|Lc 1,68|Bendito o Senhor, Deus de Israel, que visitou e redimiu o seu povo.
+12-25|Jo 1,14|O Verbo fez-Se carne e habitou entre nós.
+12-26|Mt 10,22|Quem perseverar até ao fim será salvo.
+12-27|Lc 2,40|O Menino crescia e fortalecia-Se, cheio de sabedoria.
+12-28|Mt 2,13|Levanta-te, toma o Menino e sua Mãe.
+12-29|Lc 2,30|Os meus olhos viram a vossa salvação.
+12-30|Lc 2,40|A graça de Deus estava com Ele.
+12-31|Jo 1,5|A luz brilha nas trevas, e as trevas não a venceram.`.split('\n').forEach(l=>{const [d,r,t]=l.split('|');VERS['2026-'+d]={ref:r,texto:t}});
+function versiculo(){
+  const d=iso(new Date()),v=(S.vers||{})[d]||VERS[d],url='https://www.vaticannews.va/pt/palavra-do-dia/'+d.replace(/-/g,'/')+'.html';
+  return `<div class="card verso"><div class="mute">Evangelho do dia · ${fmt(d)}</div>
+  ${v?`<blockquote>${esc(v.texto)}</blockquote><div><b>${esc(v.ref)}</b>${(S.vers||{})[d]?'':' <span class="mute">(tradução livre)</span>'}</div>`:'<div>Ainda não há versículo para hoje. A coordenação pode introduzi-lo em Mais.</div>'}
+  <a class="btn" href="${url}" target="_blank" rel="noopener">Ler as leituras completas</a></div>`;
+}
+
+/* contas: demonstração local, não substitui um servidor */
+let sess=null;
+const conta=()=>(S.contas||[]).find(c=>c.user===sess&&!c.off);
+const coord=()=>conta()&&conta().perfil==='Coordenação';
+const visiveis=()=>S.turmas;
+function entrada(){
+  return versiculo()+`<form id="login" class="card"><h3>Entrar</h3><label>Utilizador<input id="lu" autocomplete="username" autocapitalize="none"></label><label>Palavra-passe<input id="ls" type="password" autocomplete="current-password"></label><button class="pri">Entrar</button></form>`;
+}
+async function entrar(){
+  const u=$('#lu').value.trim().toLowerCase(),s=$('#ls').value,c=S.contas.find(c=>c.user===u&&!c.off);
+  if(!c||await resumo(c.sal,s)!==c.hash)return toast('Utilizador ou palavra-passe incorrectos.');
+  sess=u;try{sessionStorage.setItem(KEY+'-s',u)}catch(e){}
+  go({tab:'inicio',sub:'Lista',aluno:null,tema:null,activ:null,data:null,corr:null});
+}
+function contasHtml(){
+  const c=conta(),caixas=(id,sel)=>S.turmas.map(t=>`<label class="row"><input type="checkbox" class="${id}" value="${t.id}" ${sel.includes(t.id)?'checked':''}> ${esc(t.nome)}</label>`).join('');
+  return `<h2>A minha conta</h2><div class="card"><div><b>${esc(c.user)}</b> · ${c.perfil}${c.nome?' · '+esc(c.nome):''}</div><label>Nova palavra-passe<input id="minha" type="password" autocomplete="new-password"></label><div class="row"><button data-a="mudarSenha" data-id="${esc(c.user)}" data-v="minha">Mudar palavra-passe</button><button data-a="sair">Sair</button></div></div>
+  ${coord()?`<h2>Contas</h2>${S.contas.map((x,i)=>x.user===sess?'':`<div class="card"><div class="row between"><b>${esc(x.user)}</b><span class="tag">${x.off?'Desactivada':'Activa'}</span></div><div class="mute">${x.perfil}${x.nome?' · '+esc(x.nome):''}</div>${x.perfil==='Catequista'?caixas('ct'+i,x.turmas):'<div class="mute">Acesso total.</div>'}<label>Nova palavra-passe<input id="s${i}" type="password" autocomplete="new-password"></label><div class="row"><button data-a="mudarSenha" data-id="${esc(x.user)}" data-v="s${i}">Redefinir</button><button data-a="activar" data-id="${esc(x.user)}">${x.off?'Reactivar':'Desactivar'}</button></div></div>`).join('')}
+  <div class="card"><h3>Criar conta</h3><label>Perfil<select id="np"><option>Catequista</option><option>Coordenação</option></select></label><label>Nome completo<input id="nn"></label><label>Utilizador<input id="nu" autocapitalize="none"></label><label>Palavra-passe (mínimo 8)<input id="ns" type="password" autocomplete="new-password"></label><div class="mute">Turmas (só para catequista; a coordenação tem acesso a todas):</div>${caixas('ctn',[])}<button class="pri" data-a="criarConta">Criar conta</button></div>
+  <h2>Versículo do dia</h2><div class="card"><div class="mute">Substitui o versículo de uma data.</div><label>Data<input id="vd" type="date" value="${iso(new Date())}"></label><label>Referência<input id="vr"></label><label>Texto<textarea id="vt"></textarea></label><button data-a="guardarVers">Guardar versículo</button></div>`:''}`;
+}
+
+const screens={
+inicio(){
+  const t=turma(),p=proxima(t),dias=Math.round((day(p)-today)/864e5),tema=S.temas.find(x=>x.turma===t.id&&x.data===p);
+  const act=daTurma().filter(a=>a.estado==='Activo'),av=[];
+  act.forEach(a=>{if(faltas(a)>=2)av.push([a,`${faltas(a)} faltas seguidas. Convém visitar ou contactar a família.`]);if(!a.bapt.data)av.push([a,'Sem dados de baptismo.']);if(a.transf.docs)av.push([a,'Transferência: '+a.transf.docs])});
+  const rez=act.filter(a=>a.rezar);
+  return (S.perfil==='Coordenação'?listasHtml(S.listas.filter(x=>!x.visto),'Listas recebidas'):'')+''+versiculo()+`<div class="card"><div class="row between"><h3>Próxima catequese</h3><span class="tag">${dias===0?'Hoje':dias===1?'Amanhã':'Daqui a '+dias+' dias'}</span></div>
+  <div>${DIAS[t.dia]}, ${fmt(p)} às ${esc(t.hora)}</div><div class="mute">Tema: ${esc(tema?tema.titulo:'por planificar')}</div>
+  ${dias<=t.antes?'<div class="warn"><b>Lembrete:</b> confirme o tema e o material.</div>':''}
+  <div class="row"><button class="pri" data-a="ir" data-id="presencas">Marcar presenças</button><a class="btn" href="${esc(gcal(t))}" target="_blank" rel="noopener">Criar alarme semanal</a></div>
+  <div class="mute">O alarme é criado no Google Calendar. Escolha lá quando quer ser avisado.</div></div>
+  <h2>A acompanhar</h2>${av.map(([a,m])=>item('aluno',a.id,a.nome,m)).join('')||'<p class="mute">Nada pendente.</p>'}
+  ${coord()?'':`<h2>Rezar por</h2>${rez.map(a=>item('aluno',a.id,a.nome,a.rezar)).join('')||'<p class="mute">Escreva uma nota na ficha de um catequisando.</p>'}`}`;
+},
+alunos(){
+  if(V.aluno)return ficha();
+  const sub=V.activ?'':`<div class="row">${['Lista','Avaliação','Social','Actividades'].map(x=>`<button class="${V.sub===x?'sel':''}" data-a="sub" data-id="${x}">${x}</button>`).join('')}</div>`;
+  if(V.sub==='Avaliação')return sub+avaliacoes();
+  if(V.sub==='Social')return sub+social();
+  if(V.sub==='Actividades')return sub+actividades();
+  const l=daTurma().filter(a=>V.filtro==='Todos'||a.estado===V.filtro).sort((a,b)=>a.nome.localeCompare(b.nome));
+  return sub+`<div class="row between"><h2>Catequisandos</h2><button class="pri" data-a="novoAluno">Adicionar</button></div>
+  <div class="row" style="margin-bottom:8px">${['Activo','Progrediu','Transferido','Arquivado','Todos'].map(f=>`<button class="${V.filtro===f?'sel':''}" data-a="filtro" data-id="${f}">${f}</button>`).join('')}</div>
+  ${l.map(a=>item('aluno',a.id,a.nome,`${idade(a)} anos · Núcleo ${a.nucleo||'—'}`,`<span class="tag">${a.estado}</span>`)).join('')||'<p class="mute">Nenhum catequisando neste estado.</p>'}`;
+},
+presencas(){
+  const t=turma();
+  if(!V.data)V.data=iso(add(day(proxima(t)),proxima(t)===iso(today)?0:-7));
+  const k=t.id+'|'+V.data,fe=S.fech[k],c=V.corr&&V.corr.k===k?V.corr:null,lock=fe&&!c;
+  const r=c?c.r:S.pres[k]||{},l=chamada(k,c);
+  const n=v=>l.filter(a=>r[a.id]===v).length;
+  const accoes=c?`<div class="card"><div><b>Correcção em curso.</b> Altere as marcações e submeta.</div><div class="mute">Justificação: ${esc(c.nota)}</div>${campoAssina()}<div class="row"><button class="pri" data-a="gravarCorr">Submeter correcção</button><button data-a="cancelarCorr">Cancelar</button></div></div>`
+  :fe?`<div class="card"><div><b>Submetida e trancada</b> em ${quando(fe.em)}.</div><div>Chamada assinada por: <b>${esc(autorChamada(fe))}</b></div><div class="row"><button class="pri" data-a="pdf" data-id="${k}">Guardar PDF resumo</button></div>
+    <label>Para alterar, escreva a justificação<textarea id="just"></textarea></label><div class="row"><button data-a="corrigir">Abrir para correcção</button></div>
+    ${fe.log.map(g=>`<div class="mute"><b>${quando(g.em)}</b> (${esc(g.por?autorChamada(g):g.perfil)}): ${esc(g.nota)}<br>${esc(g.mud.join('; '))}</div>`).join('')}</div>`
+  :l.length?`<div class="card"><div class="mute">Rascunho. Só entra na pauta geral depois de submetida.</div>${campoAssina()}<div class="row"><button class="pri" data-a="submeter">Submeter e trancar</button></div></div>`:'';
+  return `<h2>Controlo de presenças</h2><label>Data<input id="dpres" type="date" value="${V.data}"></label>
+  <p class="mute">${n('P')} presentes · ${n('F')} faltas · ${n('J')} justificadas</p>
+  ${l.map(a=>`<div class="card"><div class="row between"><b>${esc(a.nome||'Sem nome')}</b><span class="row">${Object.entries(EST).map(([v,x])=>`<button class="${r[a.id]===v?'sel':''}" aria-pressed="${r[a.id]===v}" data-a="pres" data-id="${a.id}" data-v="${v}" ${lock?'disabled':''}>${x}</button>`).join('')}</span></div></div>`).join('')||'<p class="mute">Adicione catequisandos à turma.</p>'}
+  ${accoes}${pautaHtml(t)}`;
+},
+temas(){
+  if(V.tema)return preparacao();
+  const l=S.temas.filter(x=>x.turma===turma().id).sort((a,b)=>a.data.localeCompare(b.data));
+  return `<div class="row between"><h2>Temas planificados</h2><button class="pri" data-a="novoTema">Novo tema</button></div>
+  ${l.map(x=>item('tema',x.id,x.titulo||'Sem título',fmt(x.data)+(x.pdf?' · com PDF':''),`<span class="tag">${x.dado?'Dado':'Por dar'}</span>`)).join('')||'<p class="mute">Ainda não há temas.</p>'}`;
+},
+mais(){
+  const t=turma();
+  return `<h2>Turma</h2><div class="card" data-o="turma">${campo('Nome da turma','nome',t.nome)}${campo('Nome do catequista','catequista',t.catequista)}
+  <label>Dia da catequese<select id="f-dia" data-f="dia">${DIAS.map((d,i)=>`<option value="${i}" ${i==t.dia?'selected':''}>${d}</option>`).join('')}</select></label>
+  ${campo('Hora','hora',t.hora,'time')}${campo('Lembrar quantos dias antes','antes',t.antes,'number')}
+  ${S.perfil==='Coordenação'?`<label>Turma da fase seguinte<select id="f-seguinte" data-f="seguinte"><option value="">Por definir</option>${S.turmas.filter(x=>x.id!==t.id).map(x=>`<option value="${x.id}" ${t.seguinte===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}<option value="fim" ${t.seguinte==='fim'?'selected':''}>Fim do ciclo (última fase)</option></select></label>`:`<div class="mute">Fase seguinte (definida pela coordenação): ${esc(destino(t)?destino(t).nome:'por definir')}</div>`}</div>
+  <div class="card"><h3>Autorização da coordenação</h3><div class="mute">Dispensa o prazo de 25 de Outubro e a 2.ª prova.</div><div class="mute">${t.autorizado?'Autorizado pela coordenação em '+quando(t.autorizado)+'. Termina quando os resultados forem submetidos.':prazo()?'Prazo normal aberto. Sem autorização, a 2.ª prova é obrigatória.':'Não autorizado para esta turma.'}</div>
+  ${S.perfil==='Coordenação'?`<div class="row"><button class="${t.autorizado?'':'pri'}" data-a="autorizar">${t.autorizado?'Retirar autorização':'Autorizar esta turma'}</button></div>`:''}</div>
+  ${S.perfil==='Coordenação'?'<button data-a="novaTurma">Adicionar turma</button>':'<p class="mute">Só a coordenação adiciona turmas de catequese. Para passeios e outras actividades, use Turma, Actividades.</p>'}
+  ${contasHtml()}
+  ${S.perfil==='Coordenação'?`<h2>Resumo das turmas</h2>${S.turmas.map(x=>item('turma',x.id,x.nome,x.catequista+' · '+S.alunos.filter(a=>a.turma===x.id&&a.estado==='Activo').length+' activos')).join('')}`:''}
+  `;
+}};
+
+/* números moçambicanos de 9 dígitos recebem o indicativo 258 */
+function waUrl(v){let n=String(v||'').replace(/\D/g,'').replace(/^00/,'');if(/^8\d{8}$/.test(n))n='258'+n;return n.length>=11&&n.length<=15?'https://wa.me/'+n:''}
+function ficha(){
+  const a=S.alunos.find(x=>x.id===V.aluno),_=(a.aval=a.aval||avalVazia()),sac=(t,k,e='')=>`<h2>${t}</h2><div class="card">${campo('Data',k+'.data',a[k].data,'date')}${campo('Paróquia / local',k+'.local',a[k].local)}${e}</div>`;
+  return `<button data-a="voltar">Voltar</button><h2>${esc(a.nome||'Novo catequisando')}</h2>
+  <div class="card" data-o="aluno">${campo('Nome completo','nome',a.nome)}${campo('Data de nascimento (idade: '+idade(a)+')','nasc',a.nasc,'date')}${campo('Encarregado de fé','encarregado',a.encarregado)}${campo('Contacto','contacto',a.contacto,'tel')}${campo('WhatsApp do catequisando','whatsapp',a.whatsapp,'tel')}<a id="wa" class="btn pri" href="${waUrl(a.whatsapp)}" target="_blank" rel="noopener" ${waUrl(a.whatsapp)?'':'hidden'}>Abrir conversa no WhatsApp</a>${campo('Núcleo','nucleo',a.nucleo)}</div>
+  <div data-o="aluno">${sac('Baptismo','bapt',campo('Padrinhos','bapt.padrinhos',a.bapt.padrinhos)+campo('Livro e número de registo','bapt.registo',a.bapt.registo))}${sac('Primeira Eucaristia','euc')}${sac('Crisma','crisma')}
+  <h2>Transferência</h2><div class="card">${campo('Paróquia de origem','transf.origem',a.transf.origem)}${area('Documentos em falta ou observações','transf.docs',a.transf.docs)}
+  <label>Anexar documento (PDF ou foto)<input id="doc" type="file" accept="application/pdf,image/*"></label>
+  ${(a.docs||[]).map(d=>`<div class="row between"><span>${esc(d.nome)}</span><button data-a="abrir" data-id="${d.id}" data-v="${esc(d.nome)}">Guardar cópia</button></div>`).join('')}</div>
+  ${coord()?'':`<h2>Rezar por</h2><div class="card">${area('Nota de oração (só para o catequista)','rezar',a.rezar)}</div>`}</div>
+  <div data-o="aluno"><h2>Catequese Social</h2><div class="card"><label>Ofício na comunidade<input id="f-social" data-f="social" list="oficios" value="${esc(a.social)}" placeholder="Escolha ou escreva"></label><datalist id="oficios">${OFICIOS.map(o=>`<option value="${o}">`).join('')}</datalist></div>
+  <h2>Avaliação</h2><div class="card">${campo('Participação (0 a 20)','aval.part',a.aval.part,'number')}${campo('1.ª prova (0 a 20)','aval.p1',a.aval.p1,'number')}${campo('2.ª prova (0 a 20)','aval.p2',a.aval.p2,'number')}<b id="res">${esc(resumoAval(a.aval))}</b>
+  <label>Avaliação qualitativa<select id="f-qual" data-f="aval.qual">${[['','Automática pela média'],['Mais dedicação','Mais dedicação'],['Bom','Bom'],['Muito bom','Muito bom']].map(([v,t])=>`<option value="${v}" ${a.aval.qual===v?'selected':''}>${t}</option>`).join('')}</select></label>
+  <label>Classificação final<select id="f-final" data-f="aval.final" ${liberado(a)?'':'disabled'}>${['','Progride','Não progride'].map(v=>`<option value="${v}" ${a.aval.final===v?'selected':''}>${v||'Por decidir'}</option>`).join('')}</select></label><div id="porque" class="warn">${motivo(a)}</div></div></div>
+  <h2>Comentários</h2><div class="card">${(a.coment||[]).map(c=>`<div><div class="mute">${esc(quando(c.em))} · ${esc(c.por)}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.texto)}</div></div>`).join('')||'<div class="mute">Ainda sem comentários. Visíveis ao catequista e à coordenação.</div>'}
+  <label>Novo comentário<textarea id="coment"></textarea></label><div class="row"><button data-a="comentar">Adicionar comentário</button></div></div>
+  <h2>Percurso</h2>${S.perfil==='Catequista'?`<div id="percFechado" class="warn" ${liberado(a)?'hidden':''}>${motivo(a)}</div>`:''}<div id="perc" ${S.perfil==='Catequista'&&!liberado(a)?'hidden':''}><div class="card"><div>Estado actual: <b>${a.estado}</b></div>
+  <div class="row">${['Activo','Transferido','Arquivado'].filter(e=>e!==a.estado).map(e=>`<button data-a="estado" data-id="${e}">Marcar ${e.toLowerCase()}</button>`).join('')}</div>
+  <div class="mute">Para progredir, escolha "Progride" na Avaliação e submeta os resultados da turma.</div>
+  ${coord()&&S.turmas.length>1?`<label>Mudar de turma<select id="mudar">${S.turmas.map(t=>`<option value="${t.id}" ${t.id===a.turma?'selected':''}>${esc(t.nome)}</option>`).join('')}</select></label>`:''}
+  ${a.hist.map(h=>`<div class="mute">${fmt(h.data)}: ${esc(h.t)}</div>`).join('')}</div></div>`;
+}
+function preparacao(){
+  const x=S.temas.find(t=>t.id===V.tema);
+  return `<button data-a="voltar">Voltar</button><h2>Preparação da catequese</h2>
+  <div class="card" data-o="tema">${campo('Data','data',x.data,'date')}${campo('Tema','titulo',x.titulo)}${area('Material','material',x.material)}${area('Método','metodo',x.metodo)}${area('Textos bíblicos','biblia',x.biblia)}${area('Catequese escrita','texto',x.texto)}
+  <label class="row"><input id="dado" type="checkbox" ${x.dado?'checked':''}> Catequese já dada</label></div>
+  <div class="card"><label>PDF do tema<input id="pdf" type="file" accept="application/pdf"></label>
+  ${x.pdf?`<div class="row between"><span>${esc(x.pdf.nome)}</span><button data-a="abrir" data-id="${x.pdf.id}" data-v="${esc(x.pdf.nome)}">Guardar cópia</button></div>`:'<div class="mute">Nenhum PDF anexado.</div>'}</div>`;
+}
+function render(){
+  const [n,c]=liturgia(today);
+  document.documentElement.style.setProperty('--lit',c);
+  const topo=`<div class="lit"><span class="dot"></span>${n} · ${fmt(iso(today))}</div><h1>Caderno de Catequese</h1>`;
+  $('#nav').hidden=!conta();
+  if(!conta()){$('#head').innerHTML=topo;$('#main').innerHTML=entrada();return}
+  S.perfil=conta().perfil;
+  const t=turma();
+  if(!t){$('#nav').hidden=true;$('#head').innerHTML=topo;$('#main').innerHTML='<div class="card">Sem turmas neste aparelho. Ligue à internet para sincronizar; se continuar, peça à coordenação que lhe atribua uma turma.<button data-a="sair">Sair</button></div>';return}
+  S.turma=t.id;
+  $('#head').innerHTML=topo+`
+  <div class="mute">${esc(conta().user)} · ${conta().perfil}</div><label>Turma<select id="selT">${visiveis().map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`;
+  $('#main').innerHTML=screens[V.tab]();
+  $('#nav').innerHTML=[['inicio','Início'],['alunos','Turma'],['presencas','Presenças'],['temas','Temas'],['mais','Mais']].map(([k,l])=>`<button class="${V.tab===k?'sel':''}" data-a="ir" data-id="${k}">${l}</button>`).join('');
+}
+function go(p){V.confirmar=false;V.assina=null;Object.assign(V,p);render();scrollTo(0,0)}
+const acts={
+  ir:id=>go({tab:id,aluno:null,tema:null,activ:null}),
+  sub:id=>go({sub:id,activ:null}),
+  activ:id=>go({activ:id}),
+  novaActiv:()=>{const x={id:uid(),turma:turma().id,nome:'',data:'',local:'',resp:turma().catequista,notas:'',part:[]};S.activ.push(x);save();go({activ:x.id})},
+  autorizar:()=>{if(S.perfil!=='Coordenação')return;const t=turma();t.autorizado=t.autorizado?null:new Date().toISOString();save();render()},
+  comentar:()=>{const texto=$('#coment').value.trim();if(!texto)return toast('Escreva o comentário.');const a=S.alunos.find(x=>x.id===V.aluno);(a.coment=a.coment||[]).push({em:new Date().toISOString(),por:S.perfil,texto});const y=scrollY;save();render();scrollTo(0,y);toast('Comentário adicionado.')},
+  submeterRes:()=>{V.confirmar=true;render()},cancelarRes:()=>{V.confirmar=false;render()},confirmarRes:()=>submeterResultados(),
+  pdfLista:id=>pdfLista(id),receber:id=>{if(S.perfil!=='Coordenação')return;S.listas.find(x=>x.id===id).visto=true;save();render();toast('Recepção confirmada.')},
+  pdfSocial:()=>pdfSocial(),pdfAval:()=>pdfAval(),pdfActiv:()=>pdfActiv(),
+  aluno:id=>go({tab:'alunos',aluno:id,activ:null}),
+  tema:id=>go({tema:id}),
+  voltar:()=>go({aluno:null,tema:null,activ:null}),
+  filtro:id=>{V.filtro=id;render()},
+  sair:()=>{sess=null;try{sessionStorage.removeItem(KEY+'-s')}catch(e){}go({tab:'inicio',aluno:null,tema:null,activ:null,corr:null})},
+  mudarSenha:async(u,campoId)=>{if(!coord()&&u!==sess)return;const s=$('#'+campoId).value;if(s.length<8)return toast('A palavra-passe precisa de 8 caracteres ou mais.');const c=S.contas.find(c=>c.user===u);c.sal=uid();c.hash=await resumo(c.sal,s);c.inicial=false;save();render();toast('Palavra-passe alterada.')},
+  activar:u=>{if(!coord()||u===sess)return;const c=S.contas.find(c=>c.user===u);c.off=!c.off;save();render()},
+  criarConta:async()=>{if(!coord())return;const u=$('#nu').value.trim().toLowerCase(),s=$('#ns').value,ts=[...document.querySelectorAll('.ctn:checked')].map(x=>x.value);
+    if(!/^[a-z0-9._-]{3,20}$/.test(u)||S.contas.some(c=>c.user===u))return toast('Utilizador inválido ou já existente (3 a 20 letras ou números, sem espaços).');
+    if(s.length<8)return toast('A palavra-passe precisa de 8 caracteres ou mais.');
+    const perfil=$('#np').value==='Coordenação'?'Coordenação':'Catequista',nome=$('#nn').value.trim();if(nome.length<3)return toast('Escreva o nome completo.');
+    S.contas.push({...await novaConta(u,s,perfil,perfil==='Catequista'?ts:[]),nome});save();render();toast('Conta criada.')},
+  guardarVers:()=>{if(!coord())return;const d=$('#vd').value,ref=$('#vr').value.trim(),texto=$('#vt').value.trim();if(!d||!ref||!texto)return toast('Preencha data, referência e texto.');(S.vers=S.vers||{})[d]={ref,texto};save();render();toast('Versículo guardado.')},
+  turma:id=>{if(!coord())return;S.turma=id;V.data=null;V.activ=null;save();go({tab:'inicio'})},
+  pres:(id,v)=>{const k=turma().id+'|'+V.data;
+    if(V.corr&&V.corr.k===k)V.corr.r[id]=v;else if(!S.fech[k]){(S.pres[k]=S.pres[k]||{})[id]=v;save()}else return;render()},
+  submeter:()=>{const k=turma().id+'|'+V.data,r=S.pres[k]||{},l=chamada(k);
+    if(V.data>iso(new Date()))return toast('Não é possível submeter uma data futura.');
+    const falta=l.filter(a=>!r[a.id]).length;if(falta)return toast('Falta marcar '+falta+' catequisando(s).');
+    const ass=assinatura();if(!ass)return;
+    S.pres[k]=Object.fromEntries(l.map(a=>[a.id,r[a.id]]));S.fech[k]={em:new Date().toISOString(),log:[],...ass};V.assina=null;save();render();toast('Presenças trancadas e lançadas na pauta.');pdfSessao(k)},
+  corrigir:()=>{const nota=$('#just').value.trim();if(nota.length<10)return toast('Escreva a justificação (pelo menos 10 letras).');
+    const k=turma().id+'|'+V.data;V.corr={k,nota,r:{...S.pres[k]}};render()},
+  cancelarCorr:()=>{V.corr=null;render()},
+  gravarCorr:()=>{const {k,nota,r}=V.corr,velho=S.pres[k];
+    const mud=Object.keys(r).filter(id=>r[id]!==velho[id]).map(id=>{const a=S.alunos.find(x=>x.id===id);return (a&&a.nome||'Sem nome')+': '+(EST[velho[id]]||'sem registo')+' para '+EST[r[id]]});
+    if(!mud.length)return toast('Não alterou nenhuma marcação.');
+    const ass=assinatura();if(!ass)return;V.assina=null;
+    S.pres[k]=r;S.fech[k].log.push({em:new Date().toISOString(),nota,mud,...ass});V.corr=null;save();render();toast('Correcção registada. Pauta actualizada.');pdfSessao(k)},
+  pdf:k=>pdfSessao(k),
+  pdfPauta:()=>pdfPauta(),
+  novoAluno:()=>{const a=alunoNovo();Object.assign(a,{id:uid(),turma:turma().id,nome:'',nasc:'',nucleo:'',encarregado:'',contacto:'',whatsapp:'',coment:[],social:'',aval:avalVazia()});S.alunos.push(a);save();go({aluno:a.id})},
+  novoTema:()=>{const x={id:uid(),turma:turma().id,data:proxima(turma()),titulo:'',biblia:'',material:'',metodo:'',texto:'',dado:false,pdf:null};S.temas.push(x);save();go({tema:x.id})},
+  novaTurma:()=>{if(S.perfil!=='Coordenação')return;const t={id:uid(),nome:'Nova turma',catequista:'',dia:6,hora:'09:00',antes:1};S.turmas.push(t);S.turma=t.id;V.data=null;save();render();toast('Turma criada. Preencha os dados.')},
+  estado:id=>{const a=S.alunos.find(x=>x.id===V.aluno);if(S.perfil==='Catequista'&&!liberado(a))return;a.estado=id;a.hist.push({data:iso(today),t:'Marcado como '+id.toLowerCase()});save();render()},
+  abrir:async(id,nome)=>{const f=await getFile(id);f?baixar(nome,f):toast('Ficheiro não encontrado neste aparelho.')},
+  exportar:()=>copiar()
+};
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='login')entrar();if(e.target.id==='setup')iniciar()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset.id,b.dataset.v)});
+document.addEventListener('input',e=>{
+  if(e.target.id==='assina'){V.assina=e.target.value;return}
+  const el=e.target,p=el.dataset.f,box=el.closest('[data-o]');if(!p||!box)return;
+  let o=box.dataset.o==='turma'?turma():box.dataset.o==='activ'?S.activ.find(x=>x.id===V.activ):box.dataset.o==='tema'?S.temas.find(x=>x.id===V.tema):S.alunos.find(x=>x.id===V.aluno);
+  const k=p.split('.');if(k[1])o=o[k[0]];o[k.at(-1)]=['dia','antes'].includes(p)?+el.value:el.value;save();
+  if(p.startsWith('aval.')){$('#res').textContent=resumoAval(o);
+    const a=S.alunos.find(x=>x.id===V.aluno),ok=liberado(a),m=motivo(a),pf=$('#percFechado');$('#f-final').disabled=!ok;$('#porque').textContent=m;
+    if(pf){pf.textContent=m;pf.hidden=ok;$('#perc').hidden=!ok}}
+  if(p==='whatsapp'){const l=$('#wa'),u=waUrl(el.value);l.href=u;l.hidden=!u}
+});
+document.addEventListener('change',async e=>{
+  const el=e.target,f=el.files&&el.files[0];
+  const ct=/^ct(\d+)$/.exec(el.className);
+  if(ct&&coord()){mudarAcesso(S.contas[+ct[1]],el.value,el.checked);return}
+  if(el.id==='selT'){S.turma=el.value;V.data=null;save();go({aluno:null,tema:null,activ:null})}
+  else if(el.classList.contains('part')){const x=S.activ.find(x=>x.id===V.activ);x.part=el.checked?[...x.part,el.value]:x.part.filter(i=>i!==el.value);save();render()}
+  else if(el.id==='dpres'&&el.value){V.data=el.value;render()}
+  else if(el.id==='dado'){S.temas.find(x=>x.id===V.tema).dado=el.checked;save()}
+  else if(el.id==='mudar'){const a=S.alunos.find(x=>x.id===V.aluno);if(!coord()||el.value===a.turma)return;mover(a,el.value);S.turma=el.value;V.data=null;V.aluno=null;save();render();toast('Passou para a turma escolhida.')}
+  else if((el.id==='pdf'||el.id==='doc')&&f){const id=uid(),aid=V.aluno,tid=V.tema;try{await putFile(id,f)}catch(x){return}const d={id,nome:f.name};
+    if(el.id==='pdf')S.temas.find(x=>x.id===tid).pdf=d;else{const a=S.alunos.find(x=>x.id===aid);(a.docs=a.docs||[]).push(d)}save();render();toast('Ficheiro anexado.')}
+  else if(el.id==='imp'&&f){await repor(f);el.value=''}
+});
+/* ===== Ligação ao servidor: cifra no aparelho, funcionamento offline e sincronização ===== */
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+const aesKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function cifrar(k,obj,aad=''){const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(aad)},k,enc.encode(JSON.stringify(obj))))}
+async function decifrar(k,s,aad=''){const [iv,d]=s.split('.');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:deB64(iv),additionalData:enc.encode(aad)},k,deB64(d))))}
+async function derivar(senha,sal){const m=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveBits']);return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(sal),iterations:310000},m,256)}
+const RSA={name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'};
+const pubDe=s=>crypto.subtle.importKey('jwk',JSON.parse(s),RSA,false,['encrypt']);
+const privDe=b=>crypto.subtle.importKey('pkcs8',b,RSA,false,['decrypt']);
+const embrulhar=async(pub,raw)=>b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},await pubDe(pub),raw));
+async function parDeChaves(){const p=await crypto.subtle.generateKey(RSA,true,['encrypt','decrypt']);return{pub:JSON.stringify(await crypto.subtle.exportKey('jwk',p.publicKey)),priv:new Uint8Array(await crypto.subtle.exportKey('pkcs8',p.privateKey))}}
+/* identificador de documento determinístico: dois aparelhos chegam ao mesmo */
+const ids=new Map();
+async function idDe(texto){if(ids.has(texto))return ids.get(texto);const h=hex(await crypto.subtle.digest('SHA-256',enc.encode(texto))),r= `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;ids.set(texto,r);return r}
+
+/* --- servidor --- */
+const email=u=>u+'@'+new URL(SUPA_URL).hostname;
+const authPass=async(u,senha)=>hex(await derivar(senha,'auth|'+u));
+let tokens=null,eu=null;
+async function pedido(caminho,{method='GET',body,token,prefer}={}){
+  const h={apikey:SUPA_KEY,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;if(prefer)h.Prefer=prefer;
+  let r;try{r=await fetch(SUPA_URL+caminho,{method,headers:h,body:body&&JSON.stringify(body)})}catch(e){throw{rede:true,message:'Sem ligação'}}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw{status:r.status,message:(j&&(j.msg||j.message||j.error_description||j.error_code))||t||String(r.status)};
+  return j;
+}
+const entrarAuth=(u,p)=>pedido('/auth/v1/token?grant_type=password',{method:'POST',body:{email:email(u),password:p}});
+async function api(caminho,opts={}){
+  if(!tokens){tokens=await entrarAuth(eu.user,eu.authPass)}
+  try{return await pedido(caminho,{...opts,token:tokens.access_token})}
+  catch(e){if(e.status!==401)throw e;tokens=await entrarAuth(eu.user,eu.authPass);return pedido(caminho,{...opts,token:tokens.access_token})}
+}
+async function lerTudo(caminho){let out=[];for(let o=0;;o+=500){const l=await api(caminho+(caminho.includes('?')?'&':'?')+'limit=500&offset='+o);out=out.concat(l);if(l.length<500)return out}}
+/* cria a conta de entrada; se já existir com a mesma palavra-passe, reaproveita */
+async function registar(u,p){
+  try{const r=await pedido('/auth/v1/signup',{method:'POST',body:{email:email(u),password:p}});if(r.access_token)return r;throw{message:'Desligue "Confirm email" no Supabase.'}}
+  catch(e){if(/already|exists/i.test(e.message))return entrarAuth(u,p);throw e}
+}
+
+/* --- cópia local cifrada --- */
+function loja(){return new Promise((ok,no)=>{const r=indexedDB.open('catequese-srv',1);r.onupgradeneeded=()=>r.result.createObjectStore('u');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const ler=async k=>{const d=await loja();return new Promise(ok=>{const r=d.transaction('u').objectStore('u').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})};
+const gravar=async(k,v)=>{const d=await loja();return new Promise((ok,no)=>{const t=d.transaction('u','readwrite');v===undefined?t.objectStore('u').delete(k):t.objectStore('u').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})};
+let meta={},chaves={},notas={},versBase={},fila=Promise.resolve(),tGravar,tSync;
+function gravarLocal(){
+  const quem=eu;if(!quem)return Promise.resolve();
+  return fila=fila.then(async()=>{const dados=await cifrar(quem.local,{S,meta,chaves,notas,versBase});await gravar(quem.user,{sal:quem.sal,priv:quem.privCifrada,perfil:quem.perfil,nome:quem.nome,uid:quem.uid,dados})}).catch(()=>toast('Não foi possível guardar neste aparelho.'));
+}
+save=function(){clearTimeout(tGravar);tGravar=setTimeout(gravarLocal,250);clearTimeout(tSync);tSync=setTimeout(sincronizar,3000)};
+putFile=async function(id,f){if(f.size>4e6){toast('Ficheiro demasiado grande (máximo 4 MB).');throw 0}(S.ficheiros=S.ficheiros||{})[id]={id,turma:turma().id,nome:f.name,tipo:f.type,dados:b64(await f.arrayBuffer())}};
+getFile=async function(id){const f=(S.ficheiros||{})[id];return f?new File([deB64(f.dados)],f.nome,{type:f.tipo}):null};
+
+/* --- estado <-> documentos --- */
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+async function partir(){
+  const out={},por=async(tipo,turmaId,chave,obj)=>{out[await idDe(tipo+'|'+turmaId+'|'+chave)]={tipo,turma:turmaId,obj}};
+  if(coord())S.turmas.forEach(t=>{const d=S.turmas.find(x=>x.id===t.seguinte);t.seguinteNome=d?d.nome:''});
+  for(const t of S.turmas)await por('turma',t.id,t.id,t);
+  for(const a of S.alunos){const o={...a};delete o.rezar;await por('aluno',a.turma,a.id,o)}
+  for(const k of new Set([...Object.keys(S.pres),...Object.keys(S.fech)]))await por('chamada',k.split('|')[0],k,{k,pres:S.pres[k]||{},fech:S.fech[k]||null});
+  for(const x of S.temas)await por('tema',x.turma,x.id,x);
+  for(const x of S.activ)await por('actividade',x.turma,x.id,x);
+  for(const x of S.listas)await por('lista',x.de,x.id,x);
+  for(const x of Object.values(S.ficheiros||{}))await por('ficheiro',x.turma,x.id,x);
+  return out;
+}
+const idSeguro=x=>/^[\w-]+$/.test(x);
+function aplicar(tipo,o){
+  if(tipo==='chamada'){if(!/^[\w-]+\|[\d-]+$/.test(o.k))return;S.pres[o.k]=o.pres;if(o.fech)S.fech[o.k]=o.fech;return}
+  if(!idSeguro(o.id))return;
+  if(tipo==='ficheiro'){(S.ficheiros=S.ficheiros||{})[o.id]=o;return}
+  const l={turma:S.turmas,aluno:S.alunos,tema:S.temas,actividade:S.activ,lista:S.listas}[tipo],i=l.findIndex(x=>x.id===o.id);
+  if(tipo==='aluno'){if(!['Activo','Progrediu','Transferido','Arquivado'].includes(o.estado))return;o.rezar=i>=0?l[i].rezar||'':notas[o.id]?notas[o.id].texto:''}
+  i<0?l.push(o):l[i]=o;
+}
+/* fusão a três: fica o que este aparelho mudou; o resto vem do servidor */
+function fundir(base,meu,deles){
+  if(canon(meu)===canon(base))return deles;if(canon(deles)===canon(base))return meu;
+  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(Array.isArray(meu)&&Array.isArray(deles)){const m=new Map([...deles,...meu].map(x=>[canon(x),x]));return[...m.values()]}
+  if(obj(meu)&&obj(deles))return Object.fromEntries([...new Set([...Object.keys(deles),...Object.keys(meu)])].map(k=>[k,fundir((base||{})[k],meu[k],deles[k])]));
+  return meu;
+}
+
+/* --- sincronização --- */
+let aSincronizar=null,estado='';
+const chaveTurma=async id=>chaves[id]?aesKey(deB64(chaves[id])):null;
+async function puxarContas(){
+  const m=await lerTudo('/rest/v1/membros?select=*&order=utilizador'),eus=m.find(x=>x.uid===eu.uid);
+  if(!eus||!eus.activo){await gravar(eu.user,undefined);sair();toast('Esta conta foi desactivada.');throw{message:'desactivada'}}
+  eu.perfil=eus.perfil==='coordenacao'?'Coordenação':'Catequista';eu.nome=eus.nome;
+  const ac=await lerTudo('/rest/v1/acessos?select=uid,turma_id,chave_cifrada&order=uid,turma_id');
+  S.contas=m.map(x=>({uid:x.uid,user:x.utilizador,nome:x.nome,perfil:x.perfil==='coordenacao'?'Coordenação':'Catequista',off:!x.activo,pub:x.chave_publica,turmas:ac.filter(a=>a.uid===x.uid).map(a=>a.turma_id)}));
+  const minhas={};for(const a of ac.filter(a=>a.uid===eu.uid))minhas[a.turma_id]=chaves[a.turma_id]||b64(await crypto.subtle.decrypt({name:'RSA-OAEP'},eu.chavePriv,deB64(a.chave_cifrada)));
+  /* acesso retirado: apaga do aparelho o que era dessa turma */
+  const saiu=S.turmas.map(t=>t.id).filter(id=>!minhas[id]);chaves=minhas;
+  if(saiu.length){const fora=id=>!saiu.includes(id);S.turmas=S.turmas.filter(t=>fora(t.id));S.alunos=S.alunos.filter(a=>fora(a.turma));S.temas=S.temas.filter(a=>fora(a.turma));S.activ=S.activ.filter(a=>fora(a.turma));S.listas=S.listas.filter(a=>fora(a.de));
+    for(const k of Object.keys(S.pres))if(!fora(k.split('|')[0])){delete S.pres[k];delete S.fech[k]}for(const f of Object.values(S.ficheiros||{}))if(!fora(f.turma))delete S.ficheiros[f.id];for(const id in meta)if(!fora(meta[id].turma))delete meta[id]}
+}
+async function puxar(){
+  const cab=await lerTudo('/rest/v1/documentos?select=id,versao&order=id');
+  const novos=cab.filter(d=>!meta[d.id]||meta[d.id].versao<d.versao).map(d=>d.id),locais=novos.length?await partir():{};let mudou=0;
+  for(let i=0;i<novos.length;i+=20){
+    const l=await api('/rest/v1/documentos?select=id,turma_id,tipo,dados,versao&id=in.('+novos.slice(i,i+20).join(',')+')');
+    for(const d of l){
+      const k=await chaveTurma(d.turma_id);if(!k)continue;
+      let o;try{o=await decifrar(k,d.dados,d.id+'|'+d.turma_id+'|'+d.tipo)}catch(e){console.warn('documento ilegível',d.id);continue}
+      const meu=locais[d.id],base=meta[d.id]?JSON.parse(meta[d.id].base):undefined;
+      const novo=meu?fundir(base,JSON.parse(JSON.stringify(meu.obj)),o):o;
+      aplicar(d.tipo,novo);meta[d.id]={versao:d.versao,base:canon(o),turma:d.turma_id};mudou++;
+    }
+  }
+  return mudou;
+}
+async function empurrar(){
+  const docs=await partir();let pendentes=0;
+  for(const [id,d] of Object.entries(docs).sort((a,b)=>(a[1].tipo==='ficheiro')-(b[1].tipo==='ficheiro'))){
+    const base=canon(d.obj),m=meta[id];if(m&&m.base===base)continue;
+    if(d.tipo==='turma'&&!coord())continue;
+    const k=await chaveTurma(d.turma);if(!k)continue;
+    const dados=await cifrar(k,JSON.parse(base),id+'|'+d.turma+'|'+d.tipo);
+    try{
+      if(!m){await api('/rest/v1/documentos',{method:'POST',prefer:'return=minimal',body:{id,turma_id:d.turma,tipo:d.tipo,dados}});meta[id]={versao:1,base,turma:d.turma}}
+      else{const r=await api(`/rest/v1/documentos?id=eq.${id}&versao=eq.${m.versao}&select=versao`,{method:'PATCH',prefer:'return=representation',body:{dados,versao:m.versao+1}});
+        if(r&&r.length)meta[id]={versao:m.versao+1,base,turma:d.turma};else pendentes++}
+    }catch(e){if(e.rede)throw e;pendentes++;console.warn('não enviado',d.tipo,e.message)}
+  }
+  return pendentes;
+}
+async function notasEVersiculos(){
+  const srv=await lerTudo('/rest/v1/notas_rezar?select=aluno_id,dados&order=aluno_id');
+  for(const n of srv){const a=S.alunos.find(a=>a.id===n.aluno_id),local=notas[n.aluno_id],t=await decifrar(eu.pessoal,n.dados,n.aluno_id).catch(()=>null);if(t===null)continue;
+    if(!local||!a||(a.rezar||'')===local.texto){notas[n.aluno_id]={texto:t};if(a)a.rezar=t}}
+  for(const a of S.alunos){const antes=notas[a.id]?notas[a.id].texto:'';if(coord()||(a.rezar||'')===antes&&(!antes||srv.some(n=>n.aluno_id===a.id)))continue;
+    await api('/rest/v1/notas_rezar?on_conflict=uid,aluno_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{uid:eu.uid,aluno_id:a.id,dados:await cifrar(eu.pessoal,a.rezar||'',a.id)}});notas[a.id]={texto:a.rezar||''}}
+  if(coord())for(const [dia,v] of Object.entries(S.vers||{}))if(versBase[dia]!==canon(v)&&versBase['!'+dia]){await api('/rest/v1/versiculos?on_conflict=dia',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{dia,referencia:v.ref,texto:v.texto}});delete versBase['!'+dia];versBase[dia]=canon(v)}
+  for(const v of await lerTudo('/rest/v1/versiculos?select=*&order=dia'))if(!versBase['!'+v.dia]){(S.vers=S.vers||{})[v.dia]={ref:v.referencia,texto:v.texto};versBase[v.dia]=canon(S.vers[v.dia])}
+}
+/* passagem de turma: só a coordenação tem as duas chaves */
+function copiarPara(a,destino){
+  const novo=JSON.parse(JSON.stringify(a)),id=a.id.slice(0,36)+'_'+destino.slice(0,8);
+  Object.assign(novo,{id,turma:destino,estado:'Activo',origem:a.id,rezar:'',aval:avalVazia()});delete novo.pendente;
+  novo.docs=(a.docs||[]).map(d=>{const f=(S.ficheiros||{})[d.id],nid=d.id.slice(0,36)+'_'+destino.slice(0,8);if(f)S.ficheiros[nid]={...f,id:nid,turma:destino};return{...d,id:nid}});
+  const i=S.alunos.findIndex(x=>x.id===id);i<0?S.alunos.push(novo):S.alunos[i]=novo;
+}
+mover=function(a,destino){copiarPara(a,destino);a.estado='Progrediu';delete a.pendente;const t=S.turmas.find(x=>x.id===destino);a.hist.push({data:iso(new Date()),t:'Passou para '+(t?t.nome:'outra turma')})};
+function concluirPassagens(){
+  if(!coord())return 0;let n=0;
+  for(const a of [...S.alunos])if(a.pendente&&S.turmas.some(t=>t.id===a.pendente)){const t=S.turmas.find(t=>t.id===a.turma);if(t)t.autorizado=null;mover(a,a.pendente);n++}
+  return n;
+}
+async function sincronizar(){
+  if(!eu)return;if(aSincronizar)return aSincronizar;
+  return aSincronizar=(async()=>{
+    try{
+      estado='A sincronizar...';mostrarEstado();
+      await puxarContas();const mudou=await puxar();concluirPassagens();await notasEVersiculos();const p=await empurrar();
+      estado=p?p+' alteração(ões) por enviar':'Sincronizado às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+      await gravarLocal();
+      if(mudou&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName)){const y=scrollY;render();scrollTo(0,y)}
+    }catch(e){estado=e.rede?'Sem internet: as alterações ficam neste aparelho':'Erro ao sincronizar: '+e.message}
+    finally{aSincronizar=null;mostrarEstado()}
+  })();
+}
+function mostrarEstado(){const el=$('#estado');if(el)el.textContent=estado}
+addEventListener('online',()=>sincronizar());setInterval(()=>sincronizar(),60000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&eu){clearTimeout(tGravar);gravarLocal()}});
+
+/* --- entrada, primeira configuração e contas --- */
+let ecra='entrar',codigoRec=null;
+entrada=function(){
+  if(codigoRec)return `<div class="card"><h3>Chave de recuperação</h3><div class="mute">Copie para papel e guarde em lugar seguro. Não voltará a ser mostrada.</div><blockquote style="overflow-wrap:anywhere">${codigoRec}</blockquote><button class="pri" data-a="guardei">Já copiei a chave</button></div>`;
+  if(ecra==='config')return `<form id="setup" class="card"><h3>Primeira configuração</h3><div class="mute">Só a primeira pessoa da coordenação faz isto, uma única vez, com internet.</div>
+    <label>Código de arranque<input id="pcod" autocapitalize="none" autocomplete="off"></label><label>Nome completo<input id="pn"></label><label>Utilizador<input id="pu" autocapitalize="none"></label><label>Palavra-passe (mínimo 10)<input id="ps" type="password" autocomplete="new-password"></label><label>Repetir palavra-passe<input id="ps2" type="password" autocomplete="new-password"></label>
+    <label>Nome da primeira turma<input id="pt"></label><label>Nome do catequista<input id="pc"></label><button class="pri">Configurar</button></form><button data-a="verEntrar">Voltar</button>`;
+  return versiculo()+`<form id="login" class="card"><h3>Entrar</h3><label>Utilizador<input id="lu" autocomplete="username" autocapitalize="none"></label><label>Palavra-passe<input id="ls" type="password" autocomplete="current-password"></label><button class="pri">Entrar</button></form><button data-a="verConfig">Primeira configuração</button>`;
+};
+const senhaBoa=s=>s.length>=10;
+async function abrirSessao(user,senha,priv,reg){
+  const local=await aesKey(await crypto.subtle.digest('SHA-256',new Uint8Array([...enc.encode('local'),...priv])));
+  const pessoal=await aesKey(await crypto.subtle.digest('SHA-256',new Uint8Array([...enc.encode('rezar'),...priv])));
+  eu={...reg,user,local,pessoal,priv,chavePriv:await privDe(priv),authPass:await authPass(user,senha)};
+  const g=await ler(user);S=vazio();meta={};chaves={};notas={};versBase={};
+  if(g&&g.dados){const x=await decifrar(local,g.dados);S=x.S;meta=x.meta;chaves=x.chaves;notas=x.notas;versBase=x.versBase}
+  S.contas=S.contas&&S.contas.length?S.contas:[{uid:eu.uid,user,nome:eu.nome,perfil:eu.perfil,turmas:Object.keys(chaves)}];
+  sess=user;
+}
+entrar=async function(){
+  const u=$('#lu').value.trim().toLowerCase(),s=$('#ls').value;if(!u||!s)return;toast('A entrar...');
+  const guardado=await ler(u);
+  try{
+    tokens=await entrarAuth(u,await authPass(u,s));
+    const t=tokens.access_token,id=tokens.user.id;
+    const m=(await pedido('/rest/v1/membros?select=*&uid=eq.'+id,{token:t}))[0],c=(await pedido('/rest/v1/cofre?select=*&uid=eq.'+id,{token:t}))[0];
+    if(!m||!m.activo||!c){tokens=null;await gravar(u,undefined);return toast('Esta conta não tem acesso.')}
+    const priv=new Uint8Array(deB64(await decifrar(await aesKey(await derivar(s,c.sal)),c.chave_privada_cifrada)));
+    await abrirSessao(u,s,priv,{uid:id,sal:c.sal,privCifrada:c.chave_privada_cifrada,perfil:m.perfil==='coordenacao'?'Coordenação':'Catequista',nome:m.nome});
+  }catch(e){
+    tokens=null;
+    if(!e.rede)return toast(e.status===400||e.status===401?'Utilizador ou palavra-passe incorrectos.':'Erro: '+e.message);
+    if(!guardado)return toast('Sem internet. A primeira entrada neste aparelho precisa de internet.');
+    try{const priv=new Uint8Array(deB64(await decifrar(await aesKey(await derivar(s,guardado.sal)),guardado.priv)));
+      await abrirSessao(u,s,priv,{uid:guardado.uid,sal:guardado.sal,privCifrada:guardado.priv,perfil:guardado.perfil,nome:guardado.nome})}
+    catch(x){return toast('Utilizador ou palavra-passe incorrectos.')}
+  }
+  go({tab:'inicio',sub:'Lista',aluno:null,tema:null,activ:null,data:null,corr:null});await sincronizar();render();
+};
+sair=function(){clearTimeout(tGravar);clearTimeout(tSync);gravarLocal();eu=null;sess=null;tokens=null;S=vazio();meta={};chaves={};notas={};versBase={};estado='';go({tab:'inicio',aluno:null,tema:null,activ:null,corr:null})};
+async function credenciais(senha){const par=await parDeChaves(),sal=hex(crypto.getRandomValues(new Uint8Array(16)));return{pub:par.pub,priv:par.priv,sal,privCifrada:await cifrar(await aesKey(await derivar(senha,sal)),b64(par.priv))}}
+async function criarTurma(t){
+  const raw=crypto.getRandomValues(new Uint8Array(32)),par=(await api('/rest/v1/paroquia?select=chave_recuperacao_publica'))[0];
+  await api('/rest/v1/turmas',{method:'POST',prefer:'return=minimal',body:{id:t.id,chave_para_recuperacao:await embrulhar(JSON.parse(par.chave_recuperacao_publica).pub,raw)}});
+  for(const c of S.contas.filter(c=>c.perfil==='Coordenação'&&!c.off)){await api('/rest/v1/acessos',{method:'POST',prefer:'return=minimal',body:{uid:c.uid,turma_id:t.id,chave_cifrada:await embrulhar(c.pub,raw)}});c.turmas.push(t.id)}
+  chaves[t.id]=b64(raw);S.turmas.push(t);S.turma=t.id;
+}
+let ocupado=false;
+iniciar=async function(){
+  if(ocupado)return;const v=i=>$('#'+i).value.trim(),cod=v('pcod'),nome=v('pn'),u=v('pu').toLowerCase(),s=$('#ps').value,tn=v('pt'),cat=v('pc');
+  if(!cod||nome.length<3||!tn)return toast('Preencha o código, o nome completo e o nome da turma.');
+  if(!/^[a-z0-9._-]{3,20}$/.test(u))return toast('Utilizador: 3 a 20 letras ou números, sem espaços.');
+  if(!senhaBoa(s)||s!==$('#ps2').value)return toast('A palavra-passe precisa de 10 caracteres e as duas têm de ser iguais.');
+  ocupado=true;toast('A configurar...');
+  try{
+    const ap=await authPass(u,s),r=await registar(u,ap),cr=await credenciais(s);
+    const codigo=hex(crypto.getRandomValues(new Uint8Array(16))).toUpperCase().match(/.{4}/g).join('-'),rec=await parDeChaves(),salRec=hex(crypto.getRandomValues(new Uint8Array(16)));
+    const recJson=JSON.stringify({pub:rec.pub,sal:salRec,priv:await cifrar(await aesKey(await derivar(codigo,salRec)),b64(rec.priv))});
+    await pedido('/rest/v1/rpc/iniciar_paroquia',{method:'POST',token:r.access_token,body:{codigo:cod,utilizador:u,nome,chave_publica:cr.pub,sal:cr.sal,chave_privada_cifrada:cr.privCifrada,chave_recuperacao_publica:recJson}});
+    codigoRec=codigo;tokens=r;
+    await abrirSessao(u,s,cr.priv,{uid:r.user.id,sal:cr.sal,privCifrada:cr.privCifrada,perfil:'Coordenação',nome});
+    S.contas=[{uid:r.user.id,user:u,nome,perfil:'Coordenação',pub:cr.pub,turmas:[]}];
+    await criarTurma({id:uid(),nome:tn,catequista:cat,dia:6,hora:'09:00',antes:1});
+    await gravarLocal();
+  }catch(e){toast(/codigo_errado/.test(e.message)?'Código de arranque errado.':/ja_configurado/.test(e.message)?'A paróquia já foi configurada. Use "Entrar".':'Erro: '+e.message)}
+  ocupado=false;
+  if(codigoRec){const k=codigoRec;sess=null;render();codigoRec=k}
+};
+const comRede=async f=>{if(ocupado)return;ocupado=true;try{await f()}catch(e){toast(e.rede?'Precisa de internet para esta operação.':'Erro: '+e.message)}ocupado=false};
+Object.assign(acts,{
+  verConfig:()=>{ecra='config';render()},verEntrar:()=>{ecra='entrar';render()},
+  guardei:async()=>{codigoRec=null;ecra='entrar';sess=eu.user;go({tab:'inicio'});await sincronizar();render()},
+  sair:()=>sair(),sincronizar:()=>sincronizar(),
+  novaTurma:()=>coord()&&comRede(async()=>{await criarTurma({id:uid(),nome:'Nova turma',catequista:'',dia:6,hora:'09:00',antes:1});V.data=null;save();render();toast('Turma criada. Preencha os dados.')}),
+  criarConta:()=>coord()&&comRede(async()=>{
+    const u=$('#nu').value.trim().toLowerCase(),s=$('#ns').value,nome=$('#nn').value.trim(),perfil=$('#np').value==='Coordenação'?'Coordenação':'Catequista';
+    const ts=perfil==='Coordenação'?S.turmas.map(t=>t.id):[...document.querySelectorAll('.ctn:checked')].map(x=>x.value);
+    if(!/^[a-z0-9._-]{3,20}$/.test(u)||S.contas.some(c=>c.user===u))return toast('Utilizador inválido ou já existente.');
+    if(nome.length<3)return toast('Escreva o nome completo.');if(!senhaBoa(s))return toast('A palavra-passe precisa de 10 caracteres ou mais.');
+    toast('A criar a conta...');
+    const r=await registar(u,await authPass(u,s)),cr=await credenciais(s),id=r.user.id;
+    await api('/rest/v1/membros',{method:'POST',prefer:'return=minimal',body:{uid:id,utilizador:u,nome,perfil:perfil==='Coordenação'?'coordenacao':'catequista',chave_publica:cr.pub}});
+    await api('/rest/v1/cofre',{method:'POST',prefer:'return=minimal',body:{uid:id,sal:cr.sal,chave_privada_cifrada:cr.privCifrada}});
+    for(const t of ts)await api('/rest/v1/acessos',{method:'POST',prefer:'return=minimal',body:{uid:id,turma_id:t,chave_cifrada:await embrulhar(cr.pub,deB64(chaves[t]))}});
+    S.contas.push({uid:id,user:u,nome,perfil,pub:cr.pub,turmas:ts});save();render();toast('Conta criada.');
+  }),
+  activar:u=>coord()&&u!==sess&&comRede(async()=>{const c=S.contas.find(c=>c.user===u);await api('/rest/v1/membros?uid=eq.'+c.uid,{method:'PATCH',prefer:'return=minimal',body:{activo:!!c.off}});c.off=!c.off;save();render()}),
+  mudarSenha:()=>comRede(async()=>{
+    const s=$('#minha').value;if(!senhaBoa(s))return toast('A palavra-passe precisa de 10 caracteres ou mais.');
+    const sal=hex(crypto.getRandomValues(new Uint8Array(16))),privC=await cifrar(await aesKey(await derivar(s,sal)),b64(eu.priv)),ap=await authPass(eu.user,s);
+    const por=(sal,p)=>api('/rest/v1/cofre?uid=eq.'+eu.uid,{method:'PATCH',prefer:'return=minimal',body:{sal,chave_privada_cifrada:p}});
+    await por(sal,privC);
+    try{await api('/auth/v1/user',{method:'PUT',body:{password:ap}})}catch(e){await por(eu.sal,eu.privCifrada);throw e}
+    Object.assign(eu,{sal,privCifrada:privC,authPass:ap});await gravarLocal();render();toast('Palavra-passe alterada.');
+  })
+});
+mudarAcesso=function(c,t,dar){comRede(async()=>{
+  if(dar){await api('/rest/v1/acessos',{method:'POST',prefer:'return=minimal',body:{uid:c.uid,turma_id:t,chave_cifrada:await embrulhar(c.pub,deB64(chaves[t]))}});c.turmas.push(t)}
+  else{await api(`/rest/v1/acessos?uid=eq.${c.uid}&turma_id=eq.${t}`,{method:'DELETE'});c.turmas=c.turmas.filter(x=>x!==t)}
+  save();toast('Acesso actualizado.')})};
+contasHtml=function(){
+  const caixas=(cls,sel)=>S.turmas.map(t=>`<label class="row"><input type="checkbox" class="${cls}" value="${t.id}" ${sel.includes(t.id)?'checked':''}> ${esc(t.nome)}</label>`).join('');
+  return `<h2>Sincronização</h2><div class="card"><div id="estado" class="mute">${esc(estado)}</div><button data-a="sincronizar">Sincronizar agora</button></div>
+  <h2>A minha conta</h2><div class="card"><div><b>${esc(sess)}</b> · ${conta().perfil}</div><label>Nova palavra-passe (mínimo 10)<input id="minha" type="password" autocomplete="new-password"></label><div class="row"><button data-a="mudarSenha">Mudar palavra-passe</button><button data-a="sair">Sair</button></div></div>
+  ${coord()?`<h2>Contas</h2>${S.contas.map((x,i)=>x.user===sess?'':`<div class="card"><div class="row between"><b>${esc(x.user)}</b><span class="tag">${x.off?'Desactivada':'Activa'}</span></div><div class="mute">${x.perfil} · ${esc(x.nome)}</div>${x.perfil==='Catequista'?caixas('ct'+i,x.turmas):''}<button data-a="activar" data-id="${esc(x.user)}">${x.off?'Reactivar':'Desactivar'}</button></div>`).join('')}
+  <div class="mute">Palavra-passe esquecida: desactive a conta e crie outra com um utilizador novo.</div>
+  <div class="card"><h3>Criar conta</h3><label>Perfil<select id="np"><option>Catequista</option><option>Coordenação</option></select></label><label>Nome completo<input id="nn"></label><label>Utilizador<input id="nu" autocapitalize="none"></label><label>Palavra-passe (mínimo 10)<input id="ns" type="password" autocomplete="new-password"></label><div class="mute">Turmas do catequista:</div>${caixas('ctn',[])}<button class="pri" data-a="criarConta">Criar conta</button></div>
+  <h2>Versículo do dia</h2><div class="card"><label>Data<input id="vd" type="date" value="${iso(new Date())}"></label><label>Referência<input id="vr"></label><label>Texto<textarea id="vt"></textarea></label><button data-a="guardarVers">Guardar versículo</button></div>`:''}`;
+};
+acts.guardarVers=()=>{if(!coord())return;const d=$('#vd').value,ref=$('#vr').value.trim(),texto=$('#vt').value.trim();if(!d||!ref||!texto)return toast('Preencha data, referência e texto.');(S.vers=S.vers||{})[d]={ref,texto};versBase['!'+d]=1;save();render();toast('Versículo guardado.')};
+const desenhar=render;
+render=function(){
+  desenhar();
+  if(!conta()){$('#head').querySelector('h1')||0;return}
+  $('#head').insertAdjacentHTML('beforeend',`<div class="mute" id="estado">${esc(estado)}</div>`);
+  if(!coord()&&V.tab==='mais')document.querySelectorAll('[data-o="turma"] input,[data-o="turma"] select').forEach(e=>e.disabled=true);
+};
+
+S=vazio();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body></html>
